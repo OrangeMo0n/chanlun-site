@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>probe</title>
+<style>#c{width:900px;height:500px}</style>
+</head><body>
+<div id="c"></div><pre id="out">running</pre>
+<script src="/web/vendor/klinecharts.min.js"></script>
+<script>
+const LOG = [];
+function log(...a){ LOG.push(a.join(' ')); }
+function dump(){ document.getElementById('out').textContent = LOG.join('\n'); }
+window.addEventListener('error', e => { log('JSERR', e.message); dump(); });
+
+const bars = [];
+let t = Date.UTC(2020, 0, 1);
+for (let i = 0; i < 300; i++) {
+  t += 86400000;
+  const base = 100 + Math.sin(i / 9) * 18 + i * 0.15;
+  bars.push({ timestamp: t, open: base, close: base + (i % 3 - 1),
+              high: base + 2.5, low: base - 2.5, volume: 1000 + i });
+}
+
+const PROBE = { calls: 0, coords: [] };
+
+function finish() { log('DONE'); dump(); }
+
+try {
+  klinecharts.registerFigure({
+    name: 'probeFig',
+    draw(ctx, attrs) { PROBE.draws = (PROBE.draws || 0) + 1; },
+    checkEventOn() { return false; }
+  });
+
+  klinecharts.registerOverlay({
+    name: 'probeOverlay',
+    totalStep: 2,
+    needDefaultPointFigure: false,
+    createPointFigures({ coordinates, xAxis, yAxis, bounding }) {
+      PROBE.calls++;
+      PROBE.coords.push(coordinates.length);
+      if (!PROBE.sample && xAxis && yAxis) {
+        PROBE.sample = {
+          x: [0, 10, 100, 299].map(d => d + '=>' + Math.round(xAxis.convertToPixel(d))),
+          y: [80, 100, 140].map(v => v + '=>' + Math.round(yAxis.convertToPixel(v))),
+          c0: coordinates[0], cLast: coordinates[coordinates.length - 1],
+          xaRange: JSON.stringify(xAxis.getRange()),
+          bound: [bounding.width, bounding.height],
+        };
+      }
+      return { type: 'probeFig', attrs: {}, ignoreEvent: true };
+    }
+  });
+
+  const chart = klinecharts.init('c', { locale: 'zh-CN' });
+  log('init', !!chart);
+
+  let called = 0;
+  chart.setDataLoader({
+    getBars({ callback }) { called++; callback(bars, { forward: false, backward: false }); }
+  });
+  log('after setDataLoader getBars=', called);
+
+  chart.setSymbol({ ticker: 'TEST', pricePrecision: 2, volumePrecision: 0 });
+  chart.setPeriod({ type: 'day', span: 1 });
+  log('after setSymbol/setPeriod getBars=', called);
+
+  setTimeout(() => {
+    log('dataList', chart.getDataList().length);
+    log('visibleRange', JSON.stringify(chart.getVisibleRange()));
+
+    const pts = [];
+    for (let i = 0; i < 50; i++) pts.push({ timestamp: bars[i * 5].timestamp, value: 100 + i });
+    const id = chart.createOverlay({ name: 'probeOverlay', points: pts, lock: true, zLevel: 3 });
+    log('overlay id', String(id).slice(0, 24));
+
+    setTimeout(() => {
+      const ov = chart.getOverlays();
+      log('overlayCount', ov.length, 'pointsKept', ov[0] && ov[0].points.length);
+      log('figuresCalls', PROBE.calls, 'coordsSeen', PROBE.coords.slice(0, 6).join(','));
+      log('draws', PROBE.draws || 0);
+      if (PROBE.sample) {
+        log('xAxisMap', PROBE.sample.x.join(' | '));
+        log('yAxisMap', PROBE.sample.y.join(' | '));
+        log('xRange', PROBE.sample.xaRange);
+        log('bound', PROBE.sample.bound.join('x'));
+        log('c0', JSON.stringify(PROBE.sample.c0));
+        log('cLast', JSON.stringify(PROBE.sample.cLast));
+      }
+      const before = PROBE.calls;
+      chart.scrollToDataIndex(250, 0);
+      setTimeout(() => {
+        log('afterScroll calls', before, '->', PROBE.calls);
+        log('visibleRange', JSON.stringify(chart.getVisibleRange()));
+        finish();
+      }, 400);
+    }, 500);
+  }, 500);
+} catch (e) {
+  log('FATAL', e.message);
+  finish();
+}
+</script>
+</body></html>

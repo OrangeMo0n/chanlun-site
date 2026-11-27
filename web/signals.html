@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>信号预警 · 缠论研习</title>
+<meta name="description" content="全市场 A 股缠论买卖点信号预警：每日/每周重算后新增的一二三类买卖点清单。">
+<link rel="stylesheet" href="./css/app.css">
+<script>
+  window.CHAN_DATA_BASE = window.CHAN_DATA_BASE ||
+    (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '/data/out' : 'https://cdata.flowale.com');
+</script>
+<style>
+  body { background: var(--panel); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 18px 16px 40px; }
+  .s-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .s-head h1 { font-size: 17px; margin: 0; }
+  .s-meta { color: #8a8a84; font-size: 12px; }
+  .s-filters { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; align-items: center; }
+  .s-filters .seg { display: inline-flex; }
+  .s-search input { width: 220px; }
+  table.sigs { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.sigs th, table.sigs td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.sigs th { color: #6b6b64; font-weight: 600; font-size: 11.5px; position: sticky; top: 0; background: var(--panel); }
+  td.code a { color: inherit; text-decoration: none; border-bottom: 1px dashed #b9b9b0; }
+  td.code a:hover { color: #1a5fa8; }
+  .tag { font-size: 10.5px; font-weight: 700; padding: 1px 5px; border-radius: 3px; }
+  .tag.buy { color: #c8443c; background: #fff5f4; }
+  .tag.sell { color: #1a5fa8; background: #f2f7fc; }
+  .s-note { margin-top: 14px; color: #a0a099; font-size: 11px; line-height: 1.6; }
+  .s-empty { padding: 40px 0; text-align: center; color: #8a8a84; }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="./index.html" style="text-decoration:none;color:inherit">缠论<b>研习</b></a>
+  <div class="spacer"></div>
+  <div class="caliber" id="caliber">口径 chan-v1 · 老笔 · 极值线段</div>
+  <a class="quizlink" href="./index.html">← 走势图</a>
+</header>
+
+<div class="wrap">
+  <div class="s-head">
+    <h1>信号预警</h1>
+    <span class="s-meta" id="meta">载入中…</span>
+  </div>
+
+  <div class="s-filters">
+    <div class="seg" id="ptabs">
+      <button data-p="min30" class="on">30分（每日）</button>
+      <button data-p="day">日线（每周）</button>
+      <button data-p="week">周线</button>
+      <button data-p="month">月线</button>
+    </div>
+    <div class="seg" id="stabs">
+      <button data-s="all" class="on">全部</button>
+      <button data-s="1">买点</button>
+      <button data-s="-1">卖点</button>
+    </div>
+    <div class="s-search search">
+      <input id="q" placeholder="过滤：代码 / 名称 / 拼音" autocomplete="off" spellcheck="false">
+    </div>
+  </div>
+
+  <div id="body" class="s-empty">载入中…</div>
+
+  <div class="s-note" id="note">
+    信号由 chan-v1 口径自动判别（笔级别三类买卖点）。数据截止时间以各周期 asOf 为准：
+    30 分钟每日收盘后更新；日线及以上随每周同步更新。
+    最右侧临近当前 K 线的信号属于未确认结构，可能随后续行情消失（消失数已在页首标注）。
+    <span id="bt-note">应对规则未经回测验证</span>。本页为教学判别工具，不构成投资建议。
+  </div>
+</div>
+
+<pre class="fatal" id="fatal"></pre>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+let DATA = null;
+let period = 'min30', side = 'all', q = '';
+
+const KIND = { 1: '一', 2: '二', 3: '三' };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function py(qs, row) {
+  // 拼音过滤：signals.json 没带拼音，用名称首字母近似（本地 symbols 索引太重，先做包含匹配）
+  return row.name.toLowerCase().includes(qs) || row.code.toLowerCase().includes(qs);
+}
+
+function render() {
+  const el = $('body');
+  if (!DATA) return;
+  const p = DATA.periods[period];
+  if (!p) { el.innerHTML = `<div class="s-empty">该周期暂无数据</div>`; return; }
+  if (p.baseline) {
+    el.innerHTML = `<div class="s-empty">该周期已完成基线登记，下一轮重算后开始产出信号</div>`;
+    return;
+  }
+  const qs = q.trim().toLowerCase();
+  let rows = p.added || [];
+  if (side !== 'all') rows = rows.filter((r) => r.side === Number(side));
+  if (qs) rows = rows.filter((r) => py(qs, r));
+
+  const head = `<tr><th>信号</th><th>日期</th><th>代码</th><th>名称</th><th>价格</th><th>成因</th></tr>`;
+  const body = rows.map((r) =>
+    `<tr><td><span class="tag ${r.side === 1 ? 'buy' : 'sell'}">${r.side === 1 ? '买' : '卖'}${KIND[r.kind] || r.kind}类</span></td>` +
+    `<td>${esc(r.date)}</td>` +
+    `<td class="code"><a href="./index.html?code=${encodeURIComponent(r.code)}&period=${period === 'min30' ? 'min30' : 'day'}" title="在走势图中打开">${esc(r.code)}</a></td>` +
+    `<td>${esc(r.name)}</td><td>${r.price != null ? Number(r.price).toFixed(2) : ''}</td><td>${esc(r.note)}</td></tr>`).join('');
+
+  el.innerHTML = rows.length
+    ? `<table class="sigs"><thead>${head}</thead><tbody>${body}</tbody></table>`
+    : `<div class="s-empty">本周期暂无匹配的新增信号</div>`;
+
+  const gen = DATA.generated ? DATA.generated.replace('T', ' ').slice(0, 16) : '';
+  const asof = p.asOf ? String(p.asOf).replace(/(\d{4})(\d{2})(\d{2}).*/, '$1-$2-$3') : '?';
+  $('meta').textContent =
+    `生成于 ${gen} · 数据截至 ${asof} · 新增 ${p.addedCount}${p.truncated ? '（截断展示）' : ''} · 消失 ${p.removedCount} · 覆盖 ${p.symbols} 标的`;
+}
+
+async function boot() {
+  try {
+    const res = await fetch(`${window.CHAN_DATA_BASE}/meta/signals.json`, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    DATA = await res.json();
+    render();
+  } catch (e) {
+    $('body').innerHTML = `<div class="s-empty">信号数据加载失败：${esc(e.message)}</div>`;
+  }
+  // 回测统计行：非关键路径，失败保持占位文案
+  try {
+    const r = await fetch(`${window.CHAN_DATA_BASE}/meta/backtest.json`, { cache: 'no-cache' });
+    if (r.ok) {
+      const bt = await r.json();
+      const g = bt.groups || {};
+      if (g.buy1 && bt.totalSamples) {
+        const pct = (x) => Math.round(x * 100);
+        const w23 = [g.buy2.win20, g.sell2.win20, g.buy3.win20, g.sell3.win20].filter(Number.isFinite);
+        const lo = Math.min(...w23), hi = Math.max(...w23);
+        const n = bt.totalSamples >= 10000 ? `${(bt.totalSamples / 10000).toFixed(1)}万` : bt.totalSamples;
+        $('bt-note').textContent =
+          `全市场 ${n} 信号实测：一类买点 T+20 胜率 ${pct(g.buy1.win20)}%` +
+          (w23.length ? `、二三类 ${lo}~${hi}%` : '') +
+          '（口径含幸存者偏差与A股上行漂移，无滑点成本）';
+      }
+    }
+  } catch { /* 占位文案保留 */ }
+}
+
+$('ptabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#ptabs button').forEach((x) => x.classList.remove('on'));
+  b.classList.add('on'); period = b.dataset.p; render();
+});
+$('stabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#stabs button').forEach((x) => x.classList.remove('on'));
+  b.classList.add('on'); side = b.dataset.s; render();
+});
+$('q').addEventListener('input', (e) => { q = e.target.value; render(); });
+
+boot();
+</script>
+</body>
+</html>

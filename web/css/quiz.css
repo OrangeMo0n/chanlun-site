@@ -1,0 +1,265 @@
+/* 题库页专属样式。
+   基础色板与顶栏组件复用 app.css，这里只补题库独有的布局与题卡。
+   桌面端把题卡固定在右侧 400px，图表吃掉剩余宽度；
+   窄屏（≤1040px）改成上下布局，图表 55vh，题卡可滚动。 */
+
+.quiz-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.chart-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+#chart { position: absolute; inset: 0; }
+
+/* ---------- 顶栏 ---------- */
+
+/* 模式切换：内置题库（固定卷子）/ 实时出题（现场生成）。
+   做成两段式胶囊而不是下拉框 —— 只有两个选项，多一次点击都是浪费。 */
+.modes {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.mode {
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-3);
+  background: transparent;
+  transition: all .15s;
+}
+.mode:hover { color: var(--ink); }
+.mode.on {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+}
+
+.qnav { display: flex; align-items: center; gap: 6px; }
+
+.navbtn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink-2);
+  line-height: 1;
+  transition: all .15s;
+}
+.navbtn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.navbtn:disabled { opacity: .35; cursor: default; }
+
+.qpos { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.qpos b { color: var(--ink); font-weight: 600; }
+.qpos i { font-style: normal; margin: 0 3px; color: var(--ink-3); }
+
+.spacer { flex: 1; }
+
+.score { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.score .k { color: var(--ink-3); }
+.score b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.chip.link { text-decoration: none; display: inline-flex; align-items: center; height: 28px; }
+.chip.link:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ---------- 题卡 ---------- */
+
+.qpanel {
+  width: 400px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+  overflow-y: auto;
+}
+
+.qmeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 18px 0;
+  flex-wrap: wrap;
+}
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .3px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 4px;
+  padding: 2px 7px;
+}
+.qsrc { font-size: 12px; color: var(--ink-3); }
+
+.qstem {
+  padding: 12px 18px 14px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.qopts { padding: 12px 18px; display: flex; flex-direction: column; gap: 8px; }
+
+.opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 11px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: #fbfbf9;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  transition: all .13s;
+}
+.opt:hover:not(:disabled) { border-color: var(--accent); background: #fff; }
+.opt:disabled { cursor: default; }
+
+.opt .letter {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--line-soft);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  margin-top: 1px;
+}
+
+.opt.picked { border-color: var(--accent); background: var(--accent-soft); }
+.opt.picked .letter { background: var(--accent); color: #fff; }
+
+/* 判分后：正确答案标绿底、选错的标红底。这里刻意不用涨红跌绿，
+   避免和 K 线颜色语义混淆 —— 对错跟涨跌无关。 */
+.opt.right { border-color: #2f8a5b; background: #eef8f2; }
+.opt.right .letter { background: #2f8a5b; color: #fff; }
+.opt.wrong { border-color: #c0504d; background: #fdf1f0; }
+.opt.wrong .letter { background: #c0504d; color: #fff; }
+.opt.muted { opacity: .5; }
+
+.qactions { padding: 4px 18px 16px; display: flex; gap: 10px; align-items: center; }
+
+.btn {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all .15s;
+}
+.btn:hover:not(:disabled) { background: #14508f; border-color: #14508f; }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.ghost:hover:not(:disabled) { background: var(--accent-soft); }
+
+.verdict { font-size: 13px; font-weight: 600; }
+.verdict.ok { color: #2f8a5b; }
+.verdict.no { color: #c0504d; }
+
+/* ---------- 解析 ---------- */
+
+.qexp {
+  padding: 0 18px 32px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.qexp:empty { display: none; }
+
+.qexp h4 {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .4px;
+  color: var(--ink-3);
+  text-transform: none;
+  margin: 18px 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.qexp p { margin: 0 0 9px; }
+.qexp b { color: var(--ink); font-weight: 600; }
+
+.qexp .kv {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 7px;
+  align-items: baseline;
+}
+.qexp .kv .k { flex-shrink: 0; width: 132px; color: var(--ink-3); font-size: 12px; }
+.qexp .kv .v { flex: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.qexp .note {
+  margin: 12px 0 0;
+  padding: 9px 11px;
+  background: #faf9f4;
+  border-left: 2px solid #d9cbab;
+  border-radius: 0 5px 5px 0;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* ---------- 遮罩 / 错误 ---------- */
+
+.mask {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, .78);
+  color: var(--ink-3);
+  font-size: 13px;
+  z-index: 5;
+}
+.mask.on { display: flex; }
+
+.fatal {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  right: 16px;
+  display: none;
+  padding: 10px 12px;
+  background: #fdf1f0;
+  border: 1px solid #e8b4b1;
+  border-radius: 6px;
+  color: #9c3b38;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  z-index: 20;
+}
+.fatal.on { display: block; }
+
+/* ---------- 窄屏 ---------- */
+
+@media (max-width: 1040px) {
+  .quiz-main { flex-direction: column; }
+  .chart-wrap { flex: none; height: 52vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  .qpanel { width: 100%; flex: 1; }
+  .qexp .kv .k { width: 108px; }
+}

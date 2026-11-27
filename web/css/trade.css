@@ -1,0 +1,122 @@
+/* 操盘演练页。配色与布局延续 app.css 的体系（浅底、灰框、买红卖蓝）。 */
+
+.t-scenario {
+  font-size: 12px;
+  color: #6b6a62;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.t-scenario b { color: #2c2c28; }
+
+.t-progress { font-size: 13px; color: #6b6a62; margin-right: 10px; }
+.t-progress b { color: #2c2c28; font-size: 15px; }
+.t-progress i { font-style: normal; color: #9b9a90; }
+
+.t-main {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  height: calc(100vh - 52px);
+  box-sizing: border-box;
+}
+.t-main .chart-wrap { flex: 1; min-width: 0; position: relative; }
+.t-main .chart-wrap .mask {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.75); z-index: 10; color: #6b6a62; font-size: 13px;
+}
+
+/* 图层开关条：悬浮在图表左上角（左上通常无价格信息，遮挡最小） */
+.t-layers {
+  position: absolute; top: 8px; left: 8px; z-index: 5;
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  background: rgba(250,249,245,.92);
+  border: 1px solid #e5e3db; border-radius: 10px; padding: 5px 7px;
+}
+.t-layers .chip { background: #fff; }
+.t-lsep { width: 1px; height: 14px; background: #dcdad1; margin: 0 3px; }
+.chip[data-k="vol"] .sw { background: #8a8a80; }
+.chip[data-k="macd"] .sw { background: #1a5fa8; }
+
+.t-side {
+  width: 300px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.t-hud, .t-log, .t-result {
+  background: #fff;
+  border: 1px solid #e5e3db;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.t-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 3px 0; font-size: 13px;
+}
+.t-row .k { color: #8a8a80; font-size: 12px; }
+.t-row b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.t-row b.up { color: #c8443c; }
+.t-row b.down { color: #1f8a54; }
+
+.t-actions { display: flex; gap: 10px; }
+.t-btn {
+  flex: 1; padding: 10px 0; border: 0; border-radius: 10px;
+  font-size: 14px; font-weight: 500; cursor: pointer; color: #fff;
+}
+.t-btn.buy { background: #c8443c; }
+.t-btn.sell { background: #1a5fa8; }
+.t-btn:disabled { background: #d9d7cf; cursor: not-allowed; }
+
+.t-controls {
+  display: flex; align-items: center; gap: 8px;
+  background: #fff; border: 1px solid #e5e3db; border-radius: 10px; padding: 8px 10px;
+}
+.tbtn {
+  min-width: 34px; padding: 5px 9px; border: 1px solid #dcdad1; border-radius: 8px;
+  background: #faf9f5; cursor: pointer; font-size: 12px; color: #44443e;
+}
+.tbtn.play.on { background: #2c2c28; color: #fff; border-color: #2c2c28; }
+.tlab { font-size: 12px; color: #8a8a80; margin-left: auto; }
+.tsel { font-size: 12px; border: 1px solid #dcdad1; border-radius: 6px; padding: 2px 4px; }
+
+.t-logtitle { font-size: 12px; color: #8a8a80; margin-bottom: 6px; }
+.t-logempty { font-size: 12px; color: #b3b2a9; }
+.t-logrow {
+  display: flex; justify-content: space-between; gap: 8px;
+  font-size: 12px; padding: 4px 0; border-top: 1px dashed #eeede7;
+}
+.t-logrow .tag { flex: none; font-weight: 500; }
+.t-logrow .msg { color: #8a8a80; text-align: right; }
+.t-logrow.good .tag { color: #27500a; }
+.t-logrow.bad .tag { color: #a32d2d; }
+.t-logrow.neutral .tag { color: #854f0b; }
+
+.t-result h3 { margin: 0 0 8px; font-size: 14px; font-weight: 500; }
+.t-result .t-verdict { font-size: 13px; line-height: 1.6; color: #44443e; }
+.t-result .t-note { font-size: 12px; color: #6b6a62; margin-top: 4px; line-height: 1.5; }
+.t-result .t-big { font-size: 20px; font-weight: 500; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.t-result .t-big.up { color: #c8443c; }
+.t-result .t-big.down { color: #1f8a54; }
+.t-result .t-grade {
+  float: right; width: 30px; height: 30px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 500; color: #fff; background: #5f5e58;
+}
+.t-result .t-grade.a { background: #3b6d11; }
+.t-result .t-grade.b { background: #185fa5; }
+.t-result .t-grade.c { background: #ba7517; }
+.t-result .t-grade.d { background: #a32d2d; }
+.t-again {
+  margin-top: 10px; width: 100%; padding: 9px 0; border: 0; border-radius: 10px;
+  background: #2c2c28; color: #fff; font-size: 13px; cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .t-main { flex-direction: column; height: auto; }
+  .t-side { width: auto; }
+  .t-main .chart-wrap { height: 340px; }
+}

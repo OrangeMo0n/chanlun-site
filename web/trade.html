@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>操盘演练 · 缠论研习</title>
+<link rel="stylesheet" href="./css/app.css">
+<link rel="stylesheet" href="./css/trade.css">
+<script>
+  window.CHAN_DATA_BASE = window.CHAN_DATA_BASE ||
+    (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '/data/out' : 'https://cdata.flowale.com');
+</script>
+<script src="./vendor/klinecharts.min.js"></script>
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">操盘<b>演练</b></div>
+  <div class="t-scenario" id="scenario">选取随机走势中…</div>
+  <div class="spacer"></div>
+  <div class="t-progress"><b id="prog">0</b><i>/150</i></div>
+  <a class="quizlink" href="./index.html">看图表 →</a>
+  <a class="quizlink" href="./quiz.html">题库 →</a>
+</header>
+
+<main class="t-main">
+  <div class="chart-wrap">
+    <div id="chart"></div>
+    <div class="t-layers" id="layers">
+      <button class="chip on" data-k="bi" title="笔"><span class="sw"></span>笔</button>
+      <button class="chip on" data-k="seg" title="线段"><span class="sw"></span>线段</button>
+      <button class="chip on" data-k="zs" title="笔中枢 + 段中枢"><span class="sw"></span>中枢</button>
+      <button class="chip" data-k="fx" title="顶底分型（默认关，开了比较密）"><span class="sw"></span>分型</button>
+      <button class="chip on" data-k="bs" title="三类买卖点"><span class="sw"></span>买卖点</button>
+      <i class="t-lsep"></i>
+      <button class="chip on" data-k="vol" title="成交量副图"><span class="sw"></span>量</button>
+      <button class="chip on" data-k="macd" title="MACD 副图（与背驰判定同口径）"><span class="sw"></span>MACD</button>
+    </div>
+    <div class="mask" id="mask">加载中…</div>
+  </div>
+
+  <aside class="t-side">
+    <div class="t-hud" id="hud">
+      <div class="t-row"><span class="k">现价</span><b id="hPrice">—</b></div>
+      <div class="t-row"><span class="k">持仓</span><b id="hPos">空仓</b></div>
+      <div class="t-row"><span class="k">浮动盈亏</span><b id="hFloat">—</b></div>
+      <div class="t-row"><span class="k">已实现</span><b id="hReal">+0.00%</b></div>
+      <div class="t-row"><span class="k">累计收益</span><b id="hTotal">+0.00%</b></div>
+      <div class="t-row" id="hStop" hidden><span class="k">失效</span><b style="color:#b03030" id="hStopMsg"></b></div>
+    </div>
+
+    <div class="t-actions">
+      <button class="t-btn buy" id="btnBuy" disabled>买入（全仓）</button>
+      <button class="t-btn sell" id="btnSell" disabled>卖出（清仓）</button>
+    </div>
+
+    <div class="t-controls">
+      <button class="tbtn play" id="play" title="播放 / 暂停（空格）">▶</button>
+      <button class="tbtn" id="step" title="揭开一根（→）">+1</button>
+      <button class="tbtn" id="finish" title="直接走完全部 150 根并结算">结算</button>
+      <label class="tlab">速度
+        <select id="speed" class="tsel">
+          <option value="1">1 根/秒</option>
+          <option value="2">2 根/秒</option>
+          <option value="4" selected>4 根/秒</option>
+          <option value="8">8 根/秒</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="t-log" id="log">
+      <div class="t-logtitle">操作记录</div>
+      <div class="t-logempty" id="logEmpty">尚未操作。买入 / 卖出按当根收盘价成交。</div>
+      <div id="logRows"></div>
+    </div>
+
+    <div class="t-result" id="result" hidden></div>
+  </aside>
+</main>
+
+<div class="fatal" id="fatal"></div>
+<script type="module" src="./js/trade.js"></script>
+</body>
+</html>

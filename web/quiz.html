@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>缠论题库 · 客观题</title>
+<link rel="stylesheet" href="./css/app.css">
+<link rel="stylesheet" href="./css/quiz.css">
+<!-- 数据基址：本地开发同源 /data/out；上线后把 data/out 放 R2，只改这一行 -->
+<script>
+  // 数据基址：本地开发同源 /data/out，线上走 R2；URL ?data= 可覆盖。
+  window.CHAN_DATA_BASE = window.CHAN_DATA_BASE ||
+    (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '/data/out' : 'https://cdata.flowale.com');
+</script>
+<script src="./vendor/klinecharts.min.js"></script>
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">缠论<b>题库</b></div>
+  <div class="modes" id="modes">
+    <button class="mode on" id="mode-bank">内置题库</button>
+    <button class="mode" id="mode-live">实时出题</button>
+  </div>
+  <div class="qnav">
+    <button class="navbtn" id="prev" title="上一题">←</button>
+    <span class="qpos"><b id="pos">–</b><i>/</i><span id="total">–</span></span>
+    <button class="navbtn" id="next" title="下一题">→</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="score">
+    <span class="k">已答</span><b id="done">0</b>
+    <span class="k">正确率</span><b id="rate">—</b>
+  </div>
+  <a class="chip link" href="./index.html">看图表</a>
+</header>
+
+<main class="quiz-main">
+  <div class="chart-wrap">
+    <div id="chart"></div>
+    <div class="mask" id="mask">加载中…</div>
+  </div>
+
+  <aside class="qpanel">
+    <div class="qmeta">
+      <span class="badge" id="qtype">—</span>
+      <span class="qsrc" id="qsrc"></span>
+    </div>
+    <div class="qstem" id="qstem"></div>
+    <div class="qopts" id="qopts"></div>
+    <div class="qactions" id="qactions"></div>
+    <div class="qexp" id="qexp"></div>
+  </aside>
+</main>
+
+<div class="fatal" id="fatal"></div>
+<script type="module" src="./js/quiz.js"></script>
+</body>
+</html>

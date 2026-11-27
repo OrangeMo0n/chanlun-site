@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>缠论研习 · A股走势结构</title>
+<meta name="description" content="按 chan-v1 口径自动标注 A 股日/周/月线的分型、笔与中枢，用于学习缠论形态结构。">
+<link rel="stylesheet" href="./css/app.css">
+<script>
+  // 数据基址：本地开发同源 /data/out，线上走 R2；URL ?data= 可覆盖。
+  // 页面代码零改动 —— 见 app.js 的 DATA_BASE。
+  window.CHAN_DATA_BASE = window.CHAN_DATA_BASE ||
+    (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '/data/out' : 'https://cdata.flowale.com');
+</script>
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">缠论<b>研习</b></div>
+
+  <div class="search">
+    <input id="q" placeholder="搜索：代码 / 名称 / 拼音，如 600519 / 茅台 / gzmt" autocomplete="off" spellcheck="false">
+    <div id="hits" class="hits"></div>
+  </div>
+
+  <div class="seg" id="periods">
+    <button data-p="min30" title="30 分钟（同花顺源，覆盖最近 3 年，约 5900 根）">30分</button>
+    <button data-p="day" class="on">日</button>
+    <button data-p="week">周</button>
+    <button data-p="month">月</button>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="caliber" id="caliber">口径 chan-v1 · 老笔 · 极值线段 · 笔中枢 + 段中枢</div>
+  <a class="quizlink" href="./signals.html" title="全市场新增买卖点预警（30分每日 / 日线每周）">信号 →</a>
+  <a class="quizlink" href="./trade.html" title="随机走势 + 逐根揭开：你操盘，缠论结构给你的操作打分">演练 →</a>
+  <a class="quizlink" href="./quiz.html" title="300 道客观题，随机抽历史片段考走势判断">题库 →</a>
+</header>
+
+<div class="tools" id="tools">
+  <button class="chip on" data-k="bi"><i class="sw"></i>笔</button>
+  <button class="chip on" data-k="zs"><i class="sw"></i>笔中枢</button>
+  <button class="chip on" data-k="zsseg"><i class="sw"></i>段中枢</button>
+  <button class="chip" data-k="fx"><i class="sw"></i>分型</button>
+  <button class="chip" data-k="seg"><i class="sw"></i>线段</button>
+  <button class="chip on" data-k="bs"><i class="sw"></i>买卖点</button>
+  <button class="chip on" id="explainToggle" title="鼠标移到结构上时，右侧解释它凭什么成立"><i class="sw"></i>解释层</button>
+  <button class="chip on" id="decisionToggle" title="分级走势判别 + 最近信号 + 关键失效价位"><i class="sw"></i>决策面板</button>
+  <button class="chip" id="replayToggle" title="逐根揭开 K 线，结构现场重算（空格播放，←/→ 单步）"><i class="sw"></i>逐笔回放</button>
+  <button class="chip" id="nestToggle" title="上级别背驰段投影到本级别，看两个级别是否共振"><i class="sw"></i>区间套</button>
+  <button class="chip" id="macdToggle" title="背驰判定用的同一份 MACD 12/26/9"><i class="sw"></i>MACD</button>
+  <span class="hint" id="hint"></span>
+</div>
+
+<main>
+  <div class="chart-wrap">
+    <div id="chart"></div>
+    <div class="mask" id="mask">加载中…</div>
+  </div>
+  <aside class="side">
+    <section class="decision" id="decision" hidden></section>
+    <aside class="explain" id="explain"></aside>
+  </aside>
+</main>
+
+<div class="dock" id="dock">
+  <div class="transport" id="transport">
+    <button class="tbtn play" id="rpPlay" title="播放 / 暂停（空格）">▶</button>
+    <button class="tbtn" id="rpPrev" title="退一根（←）">−1</button>
+    <button class="tbtn" id="rpNext" title="进一根（→）">+1</button>
+    <input id="rpRange" class="trange" type="range" min="60" max="100" value="60">
+    <span class="tinfo" id="rpInfo"></span>
+    <label class="tlab">速度
+      <select id="rpSpeed" class="tsel">
+        <option value="1">1 根/秒</option>
+        <option value="2">2 根/秒</option>
+        <option value="4" selected>4 根/秒</option>
+        <option value="8">8 根/秒</option>
+      </select>
+    </label>
+    <label class="tlab">起点
+      <select id="rpSpan" class="tsel">
+        <option value="120">最近 120 根</option>
+        <option value="300" selected>最近 300 根</option>
+        <option value="800">最近 800 根</option>
+        <option value="0">全部历史</option>
+      </select>
+    </label>
+    <button class="tbtn" id="rpFollow" title="视线回到最新一根（End）。拖动或缩放后按它回到跟随状态">回到最新</button>
+    <button class="tbtn" id="rpExit" title="退出回放（Esc）">退出</button>
+  </div>
+
+  <div class="nestbar" id="nestbar">
+    <div class="nesthead" id="nestHead"><b>区间套</b></div>
+    <div class="nestlist" id="nestList"></div>
+    <button class="tbtn" id="nestClose" title="关闭区间套">✕</button>
+  </div>
+</div>
+
+<footer class="status" id="status">
+  <span class="k">载入中</span>
+</footer>
+
+<pre class="fatal" id="fatal"></pre>
+
+<script src="./vendor/klinecharts.min.js"></script>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

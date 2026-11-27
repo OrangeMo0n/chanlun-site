@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>ui_test</title>
+<style>
+  body{margin:0;font:13px/1.6 -apple-system,"Microsoft YaHei",sans-serif;display:flex}
+  iframe{width:1100px;height:760px;border:0;border-right:1px solid #ccc}
+  pre{flex:1;margin:0;padding:10px;font-size:12px;overflow:auto;background:#fafafa}
+</style></head><body>
+<iframe id="f" src="/web/index.html?range=120"></iframe>
+<pre id="out">running</pre>
+<script>
+const LOG = [];
+const log = (...a) => { LOG.push(a.join(' ')); document.getElementById('out').textContent = LOG.join('\n'); };
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+function ovSummary(w) {
+  const list = w.CHAN.overlays();
+  const byName = {};
+  for (const o of list) byName[o.name] = (byName[o.name] || 0) + 1;
+  const pts = list.reduce((s, o) => s + o.points.length, 0);
+  return `n=${list.length} pts=${pts} [${Object.entries(byName).map(([k, v]) => k + ':' + v).join(',')}]`;
+}
+
+(async () => {
+  const f = document.getElementById('f');
+  try {
+    for (let i = 0; i < 100; i++) {
+      if (f.contentWindow && f.contentWindow.CHAN) break;
+      await sleep(100);
+    }
+    const w = f.contentWindow;
+    if (!w.CHAN) { log('FAIL: CHAN 句柄未就绪'); return; }
+
+    log('初始 overlay', ovSummary(w), 'bars', w.CHAN.state.bars.length);
+    log('结构 stats', JSON.stringify(w.CHAN.state.struct && w.CHAN.state.struct.stats));
+
+    // 1) 切到另一个标的
+    await w.CHAN.load('000001.SZ', 'day');
+    await sleep(600);
+    log('切 000001.SZ 后', ovSummary(w), 'bars', w.CHAN.state.bars.length);
+    log('  统计', JSON.stringify(w.CHAN.state.struct && w.CHAN.state.struct.stats));
+
+    // 2) 切周期
+    await w.CHAN.load('000001.SZ', 'week');
+    await sleep(600);
+    log('切周线后', ovSummary(w), 'bars', w.CHAN.state.bars.length);
+
+    // 3) 再切回，验证不累积
+    await w.CHAN.load('600519.SH', 'day');
+    await sleep(600);
+    log('切回茅台', ovSummary(w), 'bars', w.CHAN.state.bars.length);
+
+    // 4) 开关图层
+    w.document.querySelector('.chip[data-k="seg"]').click();
+    await sleep(400);
+    log('关线段', ovSummary(w));
+    w.document.querySelector('.chip[data-k="seg"]').click();
+    await sleep(400);
+    log('开线段', ovSummary(w));
+    w.document.querySelector('.chip[data-k="fx"]').click();
+    await sleep(400);
+    log('开分型', ovSummary(w));
+    w.document.querySelector('.chip[data-k="zs"]').click();
+    await sleep(400);
+    log('关中枢', ovSummary(w));
+
+    // 5) 不存在的标的：应当只报错不崩
+    await w.CHAN.load('999999.SZ', 'day');
+    await sleep(600);
+    log('无效代码后 overlay', ovSummary(w));
+    log('  状态栏', w.document.getElementById('status').textContent.trim().slice(0, 80));
+
+    log('FATAL盒子', w.document.getElementById('fatal').classList.contains('on') ? 'ON ' + w.document.getElementById('fatal').textContent.slice(0, 200) : 'off');
+    log('DONE');
+  } catch (e) {
+    log('TEST-ERR', e.message, e.stack && e.stack.split('\n')[1]);
+  }
+})();
+</script>
+</body></html>

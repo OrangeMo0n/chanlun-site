@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>probe2</title>
+<style>#c{width:900px;height:520px}</style>
+</head><body>
+<div id="c"></div><pre id="out">running</pre>
+<script src="/web/vendor/klinecharts.min.js"></script>
+<script>
+const LOG = [];
+const log = (...a) => LOG.push(a.join(' '));
+const dump = () => { document.getElementById('out').textContent = LOG.join('\n'); };
+window.addEventListener('error', e => { log('JSERR', e.message); dump(); });
+
+const bars = [];
+let t = Date.UTC(2020, 0, 1);
+for (let i = 0; i < 300; i++) {
+  t += 86400000;
+  const base = 100 + Math.sin(i / 9) * 18 + i * 0.15;
+  bars.push({ timestamp: t, open: base, close: base + (i % 3 - 1),
+              high: base + 2.5, low: base - 2.5, volume: 1000 + i });
+}
+
+const P = { calls1: 0, calls2: 0 };
+
+klinecharts.registerFigure({
+  name: 'probeFig',
+  draw(ctx, attrs) { P.draws = (P.draws || 0) + 1; },
+  checkEventOn() { return false; }
+});
+
+// 自定义：多点
+klinecharts.registerOverlay({
+  name: 'cvMulti', totalStep: 2, needDefaultPointFigure: false,
+  createPointFigures({ coordinates }) {
+    P.calls1++; P.lastCoords = coordinates.length;
+    return { type: 'probeFig', attrs: {}, ignoreEvent: true };
+  }
+});
+// 自定义：单点
+klinecharts.registerOverlay({
+  name: 'cvOne', totalStep: 2, needDefaultPointFigure: false,
+  createPointFigures() { P.calls2++; return { type: 'probeFig', attrs: {}, ignoreEvent: true }; }
+});
+
+const chart = klinecharts.init('c', { locale: 'zh-CN' });
+chart.setDataLoader({ getBars({ callback }) { callback(bars, { forward: false, backward: false }); } });
+chart.setSymbol({ ticker: 'T', pricePrecision: 2, volumePrecision: 0 });
+chart.setPeriod({ type: 'day', span: 1 });
+
+setTimeout(() => {
+  log('bars', chart.getDataList().length);
+  const d0 = bars[280], d1 = bars[295];
+
+  // 1) 内置线段
+  const idSeg = chart.createOverlay({
+    name: 'segment',
+    points: [{ timestamp: d0.timestamp, value: d0.low }, { timestamp: d1.timestamp, value: d1.high }],
+    styles: { line: { color: '#ff00ff', size: 3 } }
+  });
+  log('builtin segment id', !!idSeg);
+
+  // 2) 自定义多点
+  const pts = [];
+  for (let i = 0; i < 20; i++) pts.push({ timestamp: bars[270 + i].timestamp, value: 100 + i * 2 });
+  const idMulti = chart.createOverlay({ name: 'cvMulti', points: pts, lock: true });
+  log('cvMulti id', !!idMulti, 'pts', pts.length);
+
+  // 3) 自定义单点
+  const idOne = chart.createOverlay({ name: 'cvOne', points: [{ timestamp: bars[285].timestamp, value: 150 }], lock: true });
+  log('cvOne id', !!idOne);
+
+  setTimeout(() => {
+    log('--- after 600ms ---');
+    log('overlayCount', chart.getOverlays().length);
+    chart.getOverlays().forEach(o => {
+      log('  ov', o.name, 'pts', o.points.length, 'step', o.currentStep + '/' + o.totalStep,
+          'visible', o.visible, 'pane', o.paneId, 'yAxis', o.yAxisId, 'z', o.zLevel);
+    });
+    log('calls custom-multi', P.calls1, 'lastCoords', P.lastCoords);
+    log('calls custom-one', P.calls2);
+    log('figure draws', P.draws || 0);
+    log('DONE');
+    dump();
+  }, 600);
+}, 600);
+</script>
+</body></html>
